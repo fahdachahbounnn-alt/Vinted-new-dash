@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mein Vinted Dashboard</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#09e5a8">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Vinted CRP">
+<link rel="apple-touch-icon" href="icon-192.png">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:wght@400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#080e1a;--bg2:#0d1525;--bg3:rgba(255,255,255,0.03);--border:rgba(255,255,255,0.07);--text:#fff;--muted:#8892a4;--green:#09e5a8;--blue:#0ec4f1;--purple:#a855f7;--orange:#f97316;--red:#e11d48;}
+.light{--bg:#f4f6fb;--bg2:#fff;--bg3:rgba(0,0,0,0.02);--border:rgba(0,0,0,0.08);--text:#0d1525;--muted:#6b7280;}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;min-height:100vh;transition:background 0.3s,color 0.3s;}
+.header{background:var(--bg2);border-bottom:1px solid var(--border);padding:14px 24px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;position:sticky;top:0;z-index:100;}
+.logo{display:flex;align-items:center;gap:10px;}
+.logo-icon{width:34px;height:34px;border-radius:9px;background:linear-gradient(135deg,var(--green),var(--blue));display:flex;align-items:center;justify-content:center;font-size:17px;}
+.logo-title{font-family:'Syne',sans-serif;font-weight:800;font-size:17px;letter-spacing:-0.02em;color:var(--text);}
+.logo-sub{color:var(--muted);font-size:10px;font-family:'Space Mono',monospace;}
+.header-btns{display:flex;gap:6px;flex-wrap:wrap;}
+.btn{border:none;border-radius:9px;padding:8px 14px;font-size:12px;font-weight:700;cursor:pointer;font-family:'DM Sans',sans-serif;transition:all 0.2s;}
+.btn-green{background:linear-gradient(135deg,var(--green),var(--blue));color:#080e1a;}
+.btn-green:hover{opacity:0.85;}
+.btn-blue{background:rgba(14,196,241,0.12);border:1px solid var(--blue);color:var(--blue);}
+.btn-red{background:rgba(225,29,72,0.1);border:1px solid var(--red);color:var(--red);}
+.btn-gray{background:var(--bg3);border:1px solid var(--border);color:var(--muted);}
+.btn-icon{background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:7px 10px;cursor:pointer;font-size:14px;color:var(--muted);}
+.import-panel{display:none;background:rgba(9,229,168,0.04);border-bottom:1px solid rgba(9,229,168,0.15);padding:18px 24px;}
+.import-panel.open{display:block;}
+.panel-label{font-size:11px;color:var(--green);font-family:'Space Mono',monospace;letter-spacing:0.08em;margin-bottom:10px;}
+textarea.import-ta{width:100%;height:70px;background:var(--bg3);border:1px solid var(--border);border-radius:9px;padding:10px;color:var(--text);font-size:11px;font-family:'Space Mono',monospace;resize:vertical;outline:none;}
+.form-panel{display:none;background:rgba(9,229,168,0.03);border-bottom:1px solid rgba(9,229,168,0.12);padding:18px 24px;}
+.form-panel.open{display:block;}
+.form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:12px;}
+.field label{font-size:10px;color:var(--muted);display:block;margin-bottom:4px;}
+.field input,.field select{background:var(--bg3);border:1px solid var(--border);border-radius:9px;padding:9px 12px;color:var(--text);font-size:12px;font-family:'DM Sans',sans-serif;outline:none;width:100%;}
+.field select option{background:var(--bg2);}
+.tabs{padding:0 24px;border-bottom:1px solid var(--border);display:flex;overflow-x:auto;}
+.tab{background:none;border:none;cursor:pointer;padding:12px 16px;font-size:12px;font-weight:600;color:var(--muted);border-bottom:2px solid transparent;transition:all 0.2s;font-family:'DM Sans',sans-serif;white-space:nowrap;}
+.tab.active{color:var(--green);border-bottom-color:var(--green);}
+.content{padding:24px;}
+.panel{display:none;}
+.panel.active{display:block;}
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:18px;}
+.stat-card{background:var(--bg3);border:1px solid var(--border);border-radius:14px;padding:16px 18px;position:relative;overflow:hidden;}
+.stat-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;border-radius:14px 14px 0 0;}
+.stat-card.c1::before{background:linear-gradient(90deg,var(--green),var(--blue));}
+.stat-card.c2::before{background:linear-gradient(90deg,var(--purple),#ec4899);}
+.stat-card.c3::before{background:linear-gradient(90deg,var(--orange),#f59e0b);}
+.stat-card.c4::before{background:linear-gradient(90deg,var(--blue),#6366f1);}
+.stat-card.c5::before{background:linear-gradient(90deg,var(--green),var(--purple));}
+.stat-label{color:var(--muted);font-size:10px;letter-spacing:0.1em;text-transform:uppercase;font-family:'Space Mono',monospace;margin-bottom:4px;}
+.stat-value{color:var(--text);font-size:22px;font-weight:700;font-family:'Syne',sans-serif;line-height:1;margin-bottom:2px;}
+.stat-sub{color:var(--muted);font-size:10px;}
+.goal-box{background:var(--bg3);border:1px solid var(--border);border-radius:14px;padding:16px 18px;margin-bottom:18px;}
+.goal-bar-bg{background:var(--border);border-radius:99px;height:8px;overflow:hidden;margin:8px 0;}
+.goal-bar-fill{height:100%;border-radius:99px;background:linear-gradient(90deg,var(--green),var(--blue));transition:width 0.5s;}
+.goal-input{background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:6px 10px;color:var(--text);font-size:12px;width:90px;outline:none;font-family:'Space Mono',monospace;}
+.charts-row{display:grid;grid-template-columns:2fr 1fr;gap:14px;margin-bottom:18px;}
+.chart-box{background:var(--bg3);border:1px solid var(--border);border-radius:14px;padding:18px;}
+.chart-title{font-size:11px;color:var(--muted);font-family:'Space Mono',monospace;letter-spacing:0.08em;margin-bottom:12px;}
+.toolbar{display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap;align-items:center;}
+.search-box{background:var(--bg3);border:1px solid var(--border);border-radius:9px;padding:8px 12px;color:var(--text);font-size:12px;outline:none;font-family:'DM Sans',sans-serif;flex:1;min-width:120px;}
+.filter-select{background:var(--bg3);border:1px solid var(--border);border-radius:9px;padding:8px 10px;color:var(--text);font-size:12px;outline:none;font-family:'DM Sans',sans-serif;}
+.filter-select option{background:var(--bg2);}
+.sale-list{display:flex;flex-direction:column;gap:6px;}
+.sale-item{display:flex;align-items:center;gap:8px;background:var(--bg3);border:1px solid var(--border);border-radius:11px;padding:10px 12px;transition:border-color 0.2s;}
+.sale-item:hover{border-color:rgba(9,229,168,0.2);}
+.sale-item.selected{border-color:var(--green);background:rgba(9,229,168,0.04);}
+.sale-cb{width:15px;height:15px;accent-color:var(--green);cursor:pointer;flex-shrink:0;}
+.sale-icon{width:30px;height:30px;border-radius:8px;background:rgba(9,229,168,0.08);border:1px solid rgba(9,229,168,0.15);display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0;}
+.sale-info{flex:1;min-width:0;}
+.sale-name{font-weight:600;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--text);}
+.sale-meta{color:var(--muted);font-size:10px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:2px;}
+.sale-right{display:flex;align-items:center;gap:5px;flex-shrink:0;}
+.sale-price{font-family:'Space Mono',monospace;font-weight:700;font-size:12px;color:var(--green);}
+.btn-sm{background:var(--bg3);border:1px solid var(--border);border-radius:6px;padding:4px 7px;color:var(--muted);cursor:pointer;font-size:11px;}
+.btn-sm-red{background:rgba(225,29,72,0.08);border:none;border-radius:6px;padding:4px 7px;color:var(--red);cursor:pointer;font-size:11px;}
+/* Status badges */
+.badge{display:inline-flex;align-items:center;gap:3px;font-size:9px;font-weight:700;padding:2px 7px;border-radius:99px;cursor:pointer;white-space:nowrap;font-family:'Space Mono',monospace;}
+.badge-online{background:rgba(9,229,168,0.15);color:var(--green);border:1px solid rgba(9,229,168,0.3);}
+.badge-offline{background:rgba(136,146,164,0.15);color:var(--muted);border:1px solid rgba(136,146,164,0.3);}
+.badge-sent{background:rgba(14,196,241,0.15);color:var(--blue);border:1px solid rgba(14,196,241,0.3);}
+.badge-notsent{background:rgba(249,115,22,0.15);color:var(--orange);border:1px solid rgba(249,115,22,0.3);}
+.badge-sold{background:rgba(168,85,247,0.15);color:var(--purple);border:1px solid rgba(168,85,247,0.3);}
+/* Bulk bar */
+.bulk-bar{display:none;background:rgba(225,29,72,0.06);border:1px solid rgba(225,29,72,0.2);border-radius:11px;padding:10px 14px;margin-bottom:8px;align-items:center;justify-content:space-between;gap:8px;}
+.bulk-bar.show{display:flex;}
+.list-hdr{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;}
+.list-hdr-txt{font-size:11px;color:var(--muted);font-family:'Space Mono',monospace;}
+.buyer-list{display:flex;flex-direction:column;gap:10px;}
+.buyer-item{display:flex;align-items:center;justify-content:space-between;background:var(--bg3);border:1px solid var(--border);border-radius:13px;padding:14px 18px;}
+.buyer-av{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:'Syne',sans-serif;font-weight:800;font-size:14px;color:#080e1a;}
+.mini-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px;}
+.mini-box{background:var(--bg3);border:1px solid var(--border);border-radius:14px;padding:16px;}
+.mini-title{font-size:11px;color:var(--muted);font-family:'Space Mono',monospace;margin-bottom:10px;}
+.mini-row{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--border);}
+.mini-row:last-child{border-bottom:none;}
+.empty{text-align:center;padding:60px 20px;color:var(--muted);}
+.empty-icon{font-size:42px;margin-bottom:12px;}
+.empty-title{font-family:'Syne',sans-serif;font-size:18px;color:var(--text);margin-bottom:6px;}
+/* CHATBOT */
+.chat-btn{position:fixed;bottom:24px;right:24px;width:52px;height:52px;border-radius:50%;background:linear-gradient(135deg,var(--green),var(--blue));border:none;cursor:pointer;font-size:22px;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 20px rgba(9,229,168,0.4);z-index:1000;transition:transform 0.2s;}
+.chat-btn:hover{transform:scale(1.08);}
+.chat-window{position:fixed;bottom:86px;right:24px;width:320px;height:440px;background:var(--bg2);border:1px solid var(--border);border-radius:18px;display:none;flex-direction:column;z-index:1000;box-shadow:0 8px 40px rgba(0,0,0,0.4);overflow:hidden;}
+.chat-window.open{display:flex;}
+.chat-header{background:linear-gradient(135deg,var(--green),var(--blue));padding:14px 16px;display:flex;align-items:center;justify-content:space-between;}
+.chat-header-title{font-family:'Syne',sans-serif;font-weight:800;font-size:14px;color:#080e1a;}
+.chat-header-sub{font-size:10px;color:rgba(8,14,26,0.7);}
+.chat-close{background:none;border:none;cursor:pointer;font-size:16px;color:#080e1a;opacity:0.7;}
+.chat-messages{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px;}
+.chat-msg{max-width:85%;padding:10px 13px;border-radius:12px;font-size:12px;line-height:1.5;}
+.chat-msg.bot{background:var(--bg3);border:1px solid var(--border);color:var(--text);align-self:flex-start;border-radius:4px 12px 12px 12px;}
+.chat-msg.user{background:linear-gradient(135deg,var(--green),var(--blue));color:#080e1a;align-self:flex-end;border-radius:12px 4px 12px 12px;font-weight:600;}
+.chat-typing{align-self:flex-start;background:var(--bg3);border:1px solid var(--border);border-radius:4px 12px 12px 12px;padding:10px 14px;display:none;}
+.chat-typing span{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--muted);margin:0 2px;animation:bounce 1.2s infinite;}
+.chat-typing span:nth-child(2){animation-delay:0.2s;}
+.chat-typing span:nth-child(3){animation-delay:0.4s;}
+@keyframes bounce{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-6px)}}
+.chat-input-row{padding:12px;border-top:1px solid var(--border);display:flex;gap:8px;}
+.chat-input{flex:1;background:var(--bg3);border:1px solid var(--border);border-radius:9px;padding:9px 12px;color:var(--text);font-size:12px;outline:none;font-family:'DM Sans',sans-serif;}
+.chat-send{background:linear-gradient(135deg,var(--green),var(--blue));border:none;border-radius:9px;padding:9px 14px;color:#080e1a;font-weight:700;cursor:pointer;font-size:12px;}
+.chat-suggestions{display:flex;flex-wrap:wrap;gap:5px;padding:0 14px 10px;}
+.chat-sug{background:var(--bg3);border:1px solid var(--border);border-radius:99px;padding:4px 10px;font-size:10px;color:var(--muted);cursor:pointer;white-space:nowrap;}
+.chat-sug:hover{border-color:var(--green);color:var(--green);}
+@media(max-width:600px){.charts-row{grid-template-columns:1fr;}.mini-grid{grid-template-columns:1fr;}.chat-window{width:calc(100vw - 32px);right:16px;}}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo">
+    <div class="logo-icon">👗</div>
+    <div>
+      <div class="logo-title">Mein Vinted Dashboard</div>
+      <div class="logo-sub">CRP · Controlling & Reporting</div>
+    </div>
+  </div>
+  <div class="header-btns">
+    <button class="btn btn-blue" onclick="toggleImport()">📥 Importieren</button>
+    <button class="btn btn-green" onclick="toggleForm()">+ Eintragen</button>
+    <button class="btn-icon" onclick="toggleTheme()" id="themeBtn" title="Dark/Light">🌙</button>
+    <button class="btn-icon" onclick="exportCSV()" title="CSV Export">📊</button>
+  </div>
+</div>
+
+<!-- Import Panel -->
+<div class="import-panel" id="importPanel">
+  <div class="panel-label">📥 VINTED DATEN EINFÜGEN</div>
+  <div style="font-size:11px;color:var(--muted);margin-bottom:8px;">Text aus dem Bookmarklet kopieren und hier einfügen:</div>
+  <textarea class="import-ta" id="importTa" placeholder="JSON hier einfügen..."></textarea>
+  <div style="display:flex;gap:8px;margin-top:10px;">
+    <button class="btn btn-green" onclick="doImport()">✅ Importieren</button>
+    <button class="btn btn-gray" onclick="toggleImport()">Abbrechen</button>
+  </div>
+</div>
+
+<!-- Form Panel -->
+<div class="form-panel" id="formPanel">
+  <div class="panel-label" id="formLabel">+ NEUEN VERKAUF EINTRAGEN</div>
+  <div class="form-grid">
+    <div class="field"><label>Artikel *</label><input type="text" id="fArtikel" placeholder="z.B. Zara Jeans"></div>
+    <div class="field"><label>Preis (€) *</label><input type="number" id="fPreis" placeholder="18.00" min="0" step="0.01"></div>
+    <div class="field"><label>Datum *</label><input type="date" id="fDatum"></div>
+    <div class="field"><label>Käufer</label><input type="text" id="fKaeufer" placeholder="z.B. lisa_m"></div>
+    <div class="field"><label>Kategorie</label>
+      <select id="fKategorie">
+        <option>Hosen</option><option>Schuhe</option><option>Jacken</option><option>Kleider</option>
+        <option>T-Shirts</option><option>Pullover</option><option>Blusen</option><option>Röcke</option>
+        <option>Hemden</option><option selected>Sonstiges</option>
+      </select>
+    </div>
+    <div class="field"><label>Status Online</label>
+      <select id="fOnline">
+        <option value="online">🟢 Online</option>
+        <option value="offline">⚫ Offline</option>
+      </select>
+    </div>
+    <div class="field"><label>Status Versand</label>
+      <select id="fVersand">
+        <option value="versendet">📦 Versendet</option>
+        <option value="nicht_versendet">⏳ Nicht versendet</option>
+      </select>
+    </div>
+  </div>
+  <div style="display:flex;gap:8px;">
+    <button class="btn btn-green" id="saveBtn" onclick="saveSale()">Speichern</button>
+    <button class="btn btn-gray" onclick="cancelForm()">Abbrechen</button>
+  </div>
+</div>
+
+<!-- Tabs -->
+<div class="tabs">
+  <button class="tab active" onclick="switchTab('overview',this)">📊 Übersicht</button>
+  <button class="tab" onclick="switchTab('sales',this)">🛍️ Verkäufe</button>
+  <button class="tab" onclick="switchTab('buyers',this)">👤 Käufer</button>
+  <button class="tab" onclick="switchTab('stats',this)">📈 Statistiken</button>
+</div>
+
+<div class="content">
+  <div class="panel active" id="panel-overview"><div id="overviewContent"></div></div>
+  <div class="panel" id="panel-sales"><div id="salesContent"></div></div>
+  <div class="panel" id="panel-buyers"><div id="buyersContent"></div></div>
+  <div class="panel" id="panel-stats"><div id="statsContent"></div></div>
+</div>
+
+<!-- Chatbot -->
+<button class="chat-btn" onclick="toggleChat()" title="Vinted Assistent">🤖</button>
+<div class="chat-window" id="chatWindow">
+  <div class="chat-header">
+    <div>
+      <div class="chat-header-title">Vinted Assistent 🤖</div>
+      <div class="chat-header-sub">Tipps · Preise · Verkaufsstrategie</div>
+    </div>
+    <button class="chat-close" onclick="toggleChat()">✕</button>
+  </div>
+  <div class="chat-messages" id="chatMessages">
+    <div class="chat-msg bot">Hallo! 👋 Ich bin dein Vinted-Assistent. Ich helfe dir mit Preisvorschlägen, Verkaufstipps und Strategien. Was möchtest du wissen?</div>
+  </div>
+  <div class="chat-suggestions" id="chatSugs">
+    <span class="chat-sug" onclick="sendSug(this)">💰 Wie setze ich Preise?</span>
+    <span class="chat-sug" onclick="sendSug(this)">📸 Bessere Fotos?</span>
+    <span class="chat-sug" onclick="sendSug(this)">🚀 Mehr Verkäufe?</span>
+    <span class="chat-sug" onclick="sendSug(this)">📦 Versandtipps</span>
+  </div>
+  <div class="chat-typing" id="chatTyping"><span></span><span></span><span></span></div>
+  <div class="chat-input-row">
+    <input class="chat-input" id="chatInput" placeholder="Frag mich etwas..." onkeydown="if(event.key==='Enter')sendChat()">
+    <button class="chat-send" onclick="sendChat()">➤</button>
+  </div>
+</div>
+
+<script>
+const COLORS=['#09e5a8','#0ec4f1','#a855f7','#f97316','#e11d48'];
+const GRADS=[['#09e5a8','#0ec4f1'],['#0ec4f1','#6366f1'],['#a855f7','#ec4899'],['#f97316','#f59e0b'],['#e11d48','#f97316']];
+const KATEGORIEN=['Hosen','Schuhe','Jacken','Kleider','T-Shirts','Pullover','Blusen','Röcke','Hemden','Sonstiges'];
+
+let sales=JSON.parse(localStorage.getItem('vinted-sales')||'[]');
+let goal=parseFloat(localStorage.getItem('vinted-goal')||'200');
+let darkMode=localStorage.getItem('vinted-theme')!=='light';
+let editId=null,selected=new Set(),searchQ='',filterKat='',filterMon='',filterOnline='',filterVersand='';
+let aChart=null,bChart=null;
+let chatHistory=[];
+
+if(!darkMode)document.body.classList.add('light');
+document.getElementById('themeBtn').textContent=darkMode?'🌙':'☀️';
+
+function save(){localStorage.setItem('vinted-sales',JSON.stringify(sales));}
+function saveGoal(){localStorage.setItem('vinted-goal',goal);}
+
+function toggleTheme(){
+  darkMode=!darkMode;
+  document.body.classList.toggle('light',!darkMode);
+  localStorage.setItem('vinted-theme',darkMode?'dark':'light');
+  document.getElementById('themeBtn').textContent=darkMode?'🌙':'☀️';
+}
+
+function toggleImport(){
+  document.getElementById('importPanel').classList.toggle('open');
+}
+
+function doImport(){
+  const raw=document.getElementById('importTa').value.trim();
+  if(!raw){alert('Bitte Text einfügen!');return;}
+  try{
+    const parsed=JSON.parse(raw);
+    if(!Array.isArray(parsed)||parsed.length===0){alert('Keine gültigen Daten.');return;}
+    const keys=new Set(sales.map(s=>s.artikel+'_'+s.datum));
+    const neu=parsed.filter(x=>!keys.has(x.artikel+'_'+x.datum)).map(x=>({...x,online:x.online||'online',versand:x.versand||'nicht_versendet'}));
+    sales=[...sales,...neu].sort((a,b)=>b.datum.localeCompare(a.datum));
+    save();
+    document.getElementById('importTa').value='';
+    document.getElementById('importPanel').classList.remove('open');
+    alert('✅ '+neu.length+' neue Verkäufe importiert!');
+    renderAll();
+  }catch(e){alert('Fehler: Ungültiger Text.');}
+}
+
+function toggleForm(){
+  document.getElementById('formPanel').classList.toggle('open');
+}
+
+function cancelForm(){
+  editId=null;
+  document.getElementById('formPanel').classList.remove('open');
+  ['fArtikel','fKaeufer'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('fPreis').value='';
+  document.getElementById('fDatum').value=new Date().toISOString().slice(0,10);
+  document.getElementById('fKategorie').value='Sonstiges';
+  document.getElementById('fOnline').value='online';
+  document.getElementById('fVersand').value='nicht_versendet';
+  document.getElementById('formLabel').textContent='+ NEUEN VERKAUF EINTRAGEN';
+  document.getElementById('saveBtn').textContent='Speichern';
+}
+
+function saveSale(){
+  const artikel=document.getElementById('fArtikel').value.trim();
+  const preis=parseFloat(document.getElementById('fPreis').value);
+  const datum=document.getElementById('fDatum').value;
+  const kaeufer=document.getElementById('fKaeufer').value.trim()||'Unbekannt';
+  const kategorie=document.getElementById('fKategorie').value;
+  const online=document.getElementById('fOnline').value;
+  const versand=document.getElementById('fVersand').value;
+  if(!artikel||!preis||!datum){alert('Bitte Artikel, Preis und Datum ausfüllen!');return;}
+  if(editId!==null){
+    sales=sales.map(s=>s.id===editId?{id:editId,artikel,preis,datum,kaeufer,kategorie,online,versand}:s);
+  }else{
+    sales.push({id:Date.now(),artikel,preis,datum,kaeufer,kategorie,online,versand});
+  }
+  sales.sort((a,b)=>b.datum.localeCompare(a.datum));
+  save();cancelForm();renderAll();
+}
+
+function editSale(id){
+  const s=sales.find(x=>x.id===id);if(!s)return;
+  editId=id;
+  document.getElementById('fArtikel').value=s.artikel;
+  document.getElementById('fPreis').value=s.preis;
+  document.getElementById('fDatum').value=s.datum;
+  document.getElementById('fKaeufer').value=s.kaeufer;
+  document.getElementById('fKategorie').value=s.kategorie;
+  document.getElementById('fOnline').value=s.online||'online';
+  document.getElementById('fVersand').value=s.versand||'nicht_versendet';
+  document.getElementById('formLabel').textContent='✏️ VERKAUF BEARBEITEN';
+  document.getElementById('saveBtn').textContent='Änderungen speichern';
+  document.getElementById('formPanel').classList.add('open');
+  switchTab('sales',document.querySelectorAll('.tab')[1]);
+}
+
+function deleteSale(id){
+  if(!confirm('Diesen Verkauf löschen?'))return;
+  sales=sales.filter(s=>s.id!==id);save();renderSales();
+}
+
+function toggleStatus(id,field){
+  sales=sales.map(s=>{
+    if(s.id!==id)return s;
+    if(field==='online') return {...s,online:s.online==='online'?'offline':'online'};
+    if(field==='versand') return {...s,versand:s.versand==='versendet'?'nicht_versendet':'versendet'};
+    return s;
+  });
+  save();renderSales();
+}
+
+function toggleSelect(id){
+  if(selected.has(id))selected.delete(id);else selected.add(id);
+  const item=document.querySelector('[data-id="'+id+'"]');
+  if(item)item.classList.toggle('selected',selected.has(id));
+  updateBulkBar();
+}
+
+function updateBulkBar(){
+  const bar=document.getElementById('bulkBar');
+  if(!bar)return;
+  bar.classList.toggle('show',selected.size>0);
+  const el=document.getElementById('bulkCount');
+  if(el)el.textContent=selected.size+' ausgewählt';
+}
+
+function deleteSelected(){
+  if(selected.size===0)return;
+  if(!confirm(selected.size+' Verkäufe löschen?'))return;
+  sales=sales.filter(s=>!selected.has(s.id));
+  selected.clear();save();renderSales();
+}
+
+function toggleSelectAll(){
+  const f=getFiltered();
+  if(selected.size===f.length)selected.clear();
+  else f.forEach(s=>selected.add(s.id));
+  renderSales();
+}
+
+function getFiltered(){
+  return sales.filter(s=>{
+    const q=searchQ.toLowerCase();
+    const mQ=!q||s.artikel.toLowerCase().includes(q)||s.kaeufer.toLowerCase().includes(q);
+    const mK=!filterKat||s.kategorie===filterKat;
+    const mM=!filterMon||s.datum.startsWith(filterMon);
+    const mO=!filterOnline||s.online===filterOnline;
+    const mV=!filterVersand||s.versand===filterVersand;
+    return mQ&&mK&&mM&&mO&&mV;
+  });
+}
+
+function exportCSV(){
+  if(sales.length===0){alert('Keine Daten.');return;}
+  const rows=[['Artikel','Preis','Datum','Käufer','Kategorie','Online','Versand'],
+    ...sales.map(s=>[s.artikel,s.preis,s.datum,s.kaeufer,s.kategorie,s.online||'',s.versand||''])];
+  const csv=rows.map(r=>r.map(x=>'"'+String(x).replace(/"/g,'""')+'"').join(',')).join('\n');
+  const blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='vinted.csv';a.click();
+}
+
+function fmt(n){return parseFloat(n).toFixed(2);}
+function emojiFor(k){return k==='Schuhe'?'👟':k==='Jacken'?'🧥':k==='Hosen'?'👖':k==='Kleider'?'👗':'👚';}
+
+function getMonatsData(){
+  const map={};
+  sales.forEach(s=>{
+    const m=s.datum.slice(0,7);
+    if(!map[m])map[m]={monat:m,einnahmen:0,verkaeufe:0};
+    map[m].einnahmen+=parseFloat(s.preis);map[m].verkaeufe++;
+  });
+  return Object.values(map).sort((a,b)=>a.monat.localeCompare(b.monat)).map(m=>({
+    ...m,label:new Date(m.monat+'-01').toLocaleString('de-DE',{month:'short',year:'2-digit'}),
+    einnahmen:parseFloat(m.einnahmen.toFixed(2))
+  }));
+}
+
+function getKatData(){
+  const map={};sales.forEach(s=>{map[s.kategorie]=(map[s.kategorie]||0)+1;});
+  return Object.entries(map).map(([n,v])=>({name:n,value:v})).sort((a,b)=>b.value-a.value);
+}
+
+function getKaeufer(){
+  const map={};
+  sales.forEach(s=>{
+    if(!map[s.kaeufer])map[s.kaeufer]={kaeufer:s.kaeufer,kaeufe:0,ausgaben:0};
+    map[s.kaeufer].kaeufe++;map[s.kaeufer].ausgaben+=parseFloat(s.preis);
+  });
+  return Object.values(map).sort((a,b)=>b.ausgaben-a.ausgaben);
+}
+
+function getThisMonth(){
+  const m=new Date().toISOString().slice(0,7);
+  return sales.filter(s=>s.datum.startsWith(m)).reduce((a,s)=>a+parseFloat(s.preis),0);
+}
+
+function switchTab(name,btn){
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('panel-'+name).classList.add('active');
+  btn.classList.add('active');
+  if(name==='overview')renderOverview();
+  if(name==='sales')renderSales();
+  if(name==='buyers')renderBuyers();
+  if(name==='stats')renderStats();
+}
+
+function renderOverview(){
+  const el=document.getElementById('overviewContent');
+  if(sales.length===0){
+    el.innerHTML='<div class="empty"><div class="empty-icon">📦</div><div class="empty-title">Noch keine Verkäufe</div><div class="empty-sub">Klick auf „Importieren" oder „+ Eintragen"</div></div>';return;
+  }
+  const total=sales.reduce((a,s)=>a+parseFloat(s.preis),0);
+  const avg=total/sales.length;
+  const top=[...sales].sort((a,b)=>b.preis-a.preis)[0];
+  const thisMonth=getThisMonth();
+  const pct=Math.min(100,Math.round(thisMonth/goal*100));
+  const online=sales.filter(s=>s.online==='online').length;
+  const nichtVersendet=sales.filter(s=>s.versand==='nicht_versendet').length;
+  const md=getMonatsData();const kd=getKatData();
+
+  el.innerHTML=`
+    <div class="stat-grid">
+      <div class="stat-card c1"><div class="stat-label">Gesamteinnahmen</div><div class="stat-value">${fmt(total)} €</div><div class="stat-sub">alle Zeiten</div></div>
+      <div class="stat-card c2"><div class="stat-label">Verkäufe</div><div class="stat-value">${sales.length}</div><div class="stat-sub">Artikel insgesamt</div></div>
+      <div class="stat-card c3"><div class="stat-label">Ø Preis</div><div class="stat-value">${fmt(avg)} €</div><div class="stat-sub">pro Artikel</div></div>
+      <div class="stat-card c4"><div class="stat-label">Diesen Monat</div><div class="stat-value">${fmt(thisMonth)} €</div><div class="stat-sub">${new Date().toLocaleString('de-DE',{month:'long'})}</div></div>
+      <div class="stat-card c5"><div class="stat-label">Online / Nicht versendet</div><div class="stat-value">${online} / ${nichtVersendet}</div><div class="stat-sub">Artikel aktiv · ausstehend</div></div>
+    </div>
+    <div class="goal-box">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+        <div><div style="font-size:10px;color:var(--muted);font-family:'Space Mono',monospace;">MONATSZIEL</div><div style="font-size:12px;color:var(--text);margin-top:2px;">${fmt(thisMonth)} € von <span style="color:var(--green)">${fmt(goal)} €</span> — ${pct}%</div></div>
+        <div style="font-size:20px;">${pct>=100?'🎉':pct>=50?'🔥':'💪'}</div>
+      </div>
+      <div class="goal-bar-bg"><div class="goal-bar-fill" style="width:${pct}%"></div></div>
+      <div style="display:flex;gap:6px;margin-top:8px;align-items:center;">
+        <span style="font-size:10px;color:var(--muted);">Ziel:</span>
+        <input class="goal-input" type="number" id="goalInput" value="${goal}" min="1">
+        <button class="btn btn-green" style="padding:5px 10px;font-size:11px;" onclick="setGoal()">Speichern</button>
+      </div>
+    </div>
+    <div class="charts-row">
+      <div class="chart-box"><div class="chart-title">EINNAHMEN PRO MONAT</div><canvas id="areaChart" height="180"></canvas></div>
+      ${kd.length>1?`<div class="chart-box"><div class="chart-title">KATEGORIEN</div><canvas id="pieChart" height="150"></canvas><div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:8px;">${kd.map((k,i)=>`<div style="display:flex;align-items:center;gap:3px;font-size:9px;color:var(--muted)"><div style="width:6px;height:6px;border-radius:2px;background:${COLORS[i%COLORS.length]}"></div>${k.name}</div>`).join('')}</div></div>`:''}
+    </div>`;
+
+  const actx=document.getElementById('areaChart').getContext('2d');
+  if(aChart)aChart.destroy();
+  aChart=new Chart(actx,{type:'line',data:{labels:md.map(m=>m.label),datasets:[{label:'€',data:md.map(m=>m.einnahmen),borderColor:'#09e5a8',borderWidth:2,fill:true,backgroundColor:'rgba(9,229,168,0.07)',tension:0.4,pointBackgroundColor:'#09e5a8',pointRadius:3}]},options:{plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#8892a4',font:{size:10}},grid:{color:'rgba(128,128,128,0.07)'}},y:{ticks:{color:'#8892a4',font:{size:10},callback:v=>v+'€'},grid:{color:'rgba(128,128,128,0.07)'}}}}});
+  if(kd.length>1){const pctx=document.getElementById('pieChart').getContext('2d');new Chart(pctx,{type:'doughnut',data:{labels:kd.map(k=>k.name),datasets:[{data:kd.map(k=>k.value),backgroundColor:COLORS,borderWidth:0}]},options:{plugins:{legend:{display:false}},cutout:'65%'}});}
+}
+
+function setGoal(){const v=parseFloat(document.getElementById('goalInput').value);if(v>0){goal=v;saveGoal();renderOverview();}}
+
+function renderSales(){
+  const el=document.getElementById('salesContent');
+  const filtered=getFiltered();
+  const monate=[...new Set(sales.map(s=>s.datum.slice(0,7)))].sort().reverse();
+
+  el.innerHTML=`
+    <div class="toolbar">
+      <input class="search-box" placeholder="🔍 Suchen..." value="${searchQ}" oninput="searchQ=this.value;renderSales()">
+      <select class="filter-select" onchange="filterKat=this.value;renderSales()">
+        <option value="">Alle Kat.</option>
+        ${KATEGORIEN.map(k=>`<option value="${k}"${filterKat===k?' selected':''}>${k}</option>`).join('')}
+      </select>
+      <select class="filter-select" onchange="filterMon=this.value;renderSales()">
+        <option value="">Alle Monate</option>
+        ${monate.map(m=>`<option value="${m}"${filterMon===m?' selected':''}>${new Date(m+'-01').toLocaleString('de-DE',{month:'short',year:'numeric'})}</option>`).join('')}
+      </select>
+      <select class="filter-select" onchange="filterOnline=this.value;renderSales()">
+        <option value="">Online-Status</option>
+        <option value="online"${filterOnline==='online'?' selected':''}>🟢 Online</option>
+        <option value="offline"${filterOnline==='offline'?' selected':''}>⚫ Offline</option>
+      </select>
+      <select class="filter-select" onchange="filterVersand=this.value;renderSales()">
+        <option value="">Versandstatus</option>
+        <option value="versendet"${filterVersand==='versendet'?' selected':''}>📦 Versendet</option>
+        <option value="nicht_versendet"${filterVersand==='nicht_versendet'?' selected':''}>⏳ Ausstehend</option>
+      </select>
+    </div>
+    <div class="bulk-bar ${selected.size>0?'show':''}" id="bulkBar">
+      <span style="font-size:12px;color:var(--red);font-weight:600;" id="bulkCount">${selected.size} ausgewählt</span>
+      <div style="display:flex;gap:6px;">
+        <button class="btn btn-red" onclick="deleteSelected()">🗑️ Löschen</button>
+        <button class="btn btn-gray" onclick="selected.clear();renderSales()">Abwählen</button>
+      </div>
+    </div>
+    <div class="list-hdr">
+      <span class="list-hdr-txt">${filtered.length} VERKÄUFE</span>
+      <button class="btn btn-gray" style="font-size:10px;padding:4px 9px;" onclick="toggleSelectAll()">Alle wählen</button>
+    </div>
+    ${filtered.length===0?'<div class="empty"><div class="empty-icon">🔍</div><div class="empty-title">Nichts gefunden</div></div>':''}
+    <div class="sale-list">
+      ${filtered.map(v=>`
+        <div class="sale-item${selected.has(v.id)?' selected':''}" data-id="${v.id}">
+          <input type="checkbox" class="sale-cb" ${selected.has(v.id)?'checked':''} onchange="toggleSelect(${v.id})">
+          <div class="sale-icon">${emojiFor(v.kategorie)}</div>
+          <div class="sale-info">
+            <div class="sale-name">${v.artikel}</div>
+            <div class="sale-meta">
+              <span>${v.datum}</span>
+              <span style="color:var(--blue)">@${v.kaeufer}</span>
+              <span class="badge ${v.online==='online'?'badge-online':'badge-offline'}" onclick="toggleStatus(${v.id},'online')" title="Klicken zum Ändern">${v.online==='online'?'🟢 Online':'⚫ Offline'}</span>
+              <span class="badge ${v.versand==='versendet'?'badge-sent':'badge-notsent'}" onclick="toggleStatus(${v.id},'versand')" title="Klicken zum Ändern">${v.versand==='versendet'?'📦 Versendet':'⏳ Ausstehend'}</span>
+            </div>
+          </div>
+          <div class="sale-right">
+            <div class="sale-price">${fmt(v.preis)} €</div>
+            <button class="btn-sm" onclick="editSale(${v.id})">✏️</button>
+            <button class="btn-sm-red" onclick="deleteSale(${v.id})">🗑️</button>
+          </div>
+        </div>`).join('')}
+    </div>`;
+}
+
+function renderBuyers(){
+  const el=document.getElementById('buyersContent');
+  const list=getKaeufer();
+  if(list.length===0){el.innerHTML='<div class="empty"><div class="empty-icon">👤</div><div class="empty-title">Keine Käufer</div></div>';return;}
+  el.innerHTML=`<div class="buyer-list">${list.map((k,i)=>`
+    <div class="buyer-item">
+      <div style="display:flex;align-items:center;gap:12px;">
+        <div class="buyer-av" style="background:linear-gradient(135deg,${GRADS[i%GRADS.length][0]},${GRADS[i%GRADS.length][1]})">${k.kaeufer[0].toUpperCase()}</div>
+        <div><div style="font-weight:600;font-size:13px;color:var(--text)">@${k.kaeufer}</div><div style="color:var(--muted);font-size:10px;">${k.kaeufe} Kauf${k.kaeufe>1?'e':''}</div></div>
+      </div>
+      <div style="text-align:right"><div style="font-family:'Space Mono',monospace;font-weight:700;font-size:15px;color:var(--green)">${k.ausgaben.toFixed(2)} €</div><div style="color:var(--muted);font-size:10px;">Gesamt</div></div>
+    </div>`).join('')}</div>`;
+}
+
+function renderStats(){
+  const el=document.getElementById('statsContent');
+  if(sales.length===0){el.innerHTML='<div class="empty"><div class="empty-icon">📊</div><div class="empty-title">Keine Daten</div></div>';return;}
+  const md=getMonatsData();const kaeufer=getKaeufer();const topA=[...sales].sort((a,b)=>b.preis-a.preis);
+  el.innerHTML=`
+    <div class="chart-box" style="margin-bottom:14px;"><div class="chart-title">VERKÄUFE PRO MONAT</div><canvas id="barChart" height="150"></canvas></div>
+    <div class="mini-grid">
+      <div class="mini-box"><div class="mini-title">TOP KÄUFER</div>${kaeufer.slice(0,5).map((k,i)=>`<div class="mini-row"><div style="display:flex;align-items:center;gap:5px"><span style="color:${COLORS[i%COLORS.length]};font-family:'Space Mono',monospace;font-size:10px">#${i+1}</span><span style="font-size:11px;color:var(--text)">@${k.kaeufer}</span></div><span style="color:var(--green);font-family:'Space Mono',monospace;font-size:10px">${k.ausgaben.toFixed(2)} €</span></div>`).join('')}</div>
+      <div class="mini-box"><div class="mini-title">TEUERSTE ARTIKEL</div>${topA.slice(0,5).map((v,i)=>`<div class="mini-row"><div style="display:flex;align-items:center;gap:5px"><span style="color:${COLORS[i%COLORS.length]};font-family:'Space Mono',monospace;font-size:10px">#${i+1}</span><span style="font-size:11px;color:var(--text)">${v.artikel.length>16?v.artikel.slice(0,16)+'…':v.artikel}</span></div><span style="color:var(--orange);font-family:'Space Mono',monospace;font-size:10px">${fmt(v.preis)} €</span></div>`).join('')}</div>
+    </div>`;
+  const bctx=document.getElementById('barChart').getContext('2d');
+  if(bChart)bChart.destroy();
+  bChart=new Chart(bctx,{type:'bar',data:{labels:md.map(m=>m.label),datasets:[{label:'Verkäufe',data:md.map(m=>m.verkaeufe),backgroundColor:'#a855f7',borderRadius:5}]},options:{plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#8892a4',font:{size:10}},grid:{display:false}},y:{ticks:{color:'#8892a4',font:{size:10},stepSize:1},grid:{color:'rgba(128,128,128,0.07)'}}}}});
+}
+
+function renderAll(){
+  const active=document.querySelector('.panel.active').id.replace('panel-','');
+  if(active==='overview')renderOverview();
+  if(active==='sales')renderSales();
+  if(active==='buyers')renderBuyers();
+  if(active==='stats')renderStats();
+}
+
+// ===== CHATBOT =====
+function toggleChat(){
+  document.getElementById('chatWindow').classList.toggle('open');
+}
+
+function sendSug(el){
+  document.getElementById('chatInput').value=el.textContent.trim();
+  sendChat();
+  document.getElementById('chatSugs').style.display='none';
+}
+
+function addMsg(text,role){
+  const msgs=document.getElementById('chatMessages');
+  const div=document.createElement('div');
+  div.className='chat-msg '+role;
+  div.textContent=text;
+  msgs.appendChild(div);
+  msgs.scrollTop=msgs.scrollHeight;
+}
+
+async function sendChat(){
+  const input=document.getElementById('chatInput');
+  const text=input.value.trim();
+  if(!text)return;
+  input.value='';
+  addMsg(text,'user');
+  chatHistory.push({role:'user',content:text});
+  document.getElementById('chatSugs').style.display='none';
+
+  const typing=document.getElementById('chatTyping');
+  typing.style.display='block';
+  document.getElementById('chatMessages').scrollTop=99999;
+
+  const stats=sales.length>0?`Du hast ${sales.length} Verkäufe mit ${sales.reduce((a,s)=>a+parseFloat(s.preis),0).toFixed(2)}€ Gesamteinnahmen.`:'Noch keine Verkäufe eingetragen.';
+
+  try{
+    const res=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        model:'claude-sonnet-4-20250514',
+        max_tokens:1000,
+        system:`Du bist ein hilfreicher Vinted-Assistent. Du gibst praktische Tipps zu Preisgestaltung, Fotos, Beschreibungen, Versand und Verkaufsstrategien auf Vinted. Antworte immer auf Deutsch, kurz und freundlich. Dashboard-Kontext: ${stats}`,
+        messages:chatHistory
+      })
+    });
+    const data=await res.json();
+    const reply=data.content?.[0]?.text||'Entschuldigung, ich konnte keine Antwort generieren.';
+    chatHistory.push({role:'assistant',content:reply});
+    typing.style.display='none';
+    addMsg(reply,'bot');
+  }catch(e){
+    typing.style.display='none';
+    addMsg('Verbindungsfehler. Bitte versuche es nochmal.','bot');
+  }
+}
+
+document.getElementById('fDatum').value=new Date().toISOString().slice(0,10);
+renderAll();
+</script>
+<script>if("serviceWorker" in navigator){navigator.serviceWorker.register("/sw.js").then(()=>console.log("SW registered")).catch(e=>console.log("SW error",e));}</script>
+</body>
+</html>
